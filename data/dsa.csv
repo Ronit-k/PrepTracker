@@ -2376,6 +2376,30 @@ public:
         return ans;
     }
 };"
+13ad4e70,Next Greater Element II,https://leetcode.com/problems/next-greater-element-ii/description/,leetcode,medium,Stacks and Queues,solved,"Since the array is circular, we traverse it twice by iterating from 2*n - 1 to 0. We use modulo-style index mapping to simulate circular traversal. Maintain a stack of indices whose corresponding elements are in decreasing order from bottom to top. For every element, pop all indices whose values are smaller than or equal to the current element, since they cannot be its next greater element. If the stack is non-empty, its top gives the next greater element. Finally, push the current index into the stack.
+
+Time Complexity: O(n), since every index is pushed and popped at most once per traversal.
+
+Space Complexity: O(n) for the stack and answer array.",2026-11-28,2026-11-28,,"class Solution {
+public:
+    vector<int> nextGreaterElements(vector<int>& nums) {
+        int n = nums.size();
+        vector<int> nextGreater(n, -1);
+    
+        stack<int> st; //stack of indices in decreasing order from right to left
+        for(int index = 2*n - 1; index>=0; index--){
+            int i = (index >= n)? index - n : index;
+            while(!st.empty() && nums[i] >= nums[st.top()]) st.pop();
+
+            if(!st.empty()) nextGreater[i] = nums[st.top()];
+            
+            st.push(i);
+        }
+        
+
+        return nextGreater;
+    }
+};"
 9b3fdc50,Sliding Window Maximum,https://leetcode.com/problems/sliding-window-maximum/,leetcode,hard,Stacks and Queues,solved,"[STRIVER HARD] So the algorithm is, we maintain a monototnic decreasing stack rather a dequeue of indices whose corresponding numbers are in decreasing order,
 so if we find that current number is greater than the back or last inserted element of the dequeue so we pop till we find an element greater and insert the current element there, if the current element is smaller we just push back it
 and after pushing back we see the front element of the queue and take is the max of the current window, and also we maintain the size of the dequeue to k by popping from the front before performing any action in the loop",2026-10-04,2026-10-04,https://www.youtube.com/watch?v=NwBvene4Imo,"class Solution {
@@ -2402,6 +2426,59 @@ public:
         }
 
         return ans;
+    }
+};"
+05467604,Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit,https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/description/,leetcode,medium,Stacks and Queues,solved,"The idea is to use two monotonic deques to maintain the maximum and minimum elements of the current window efficiently. The max deque stores indices in decreasing order of their corresponding values, while the min deque stores indices in increasing order. Whenever a new element enters the window, remove elements from the back of each deque that violate its monotonic property, then insert the current index. If max - min > limit, shrink the window by incrementing i and remove the expired index from the front of either deque if necessary. For every valid window, update maxLen with its length.
+
+Time Complexity: O(n), since every index is inserted and removed at most once from each deque.
+
+Space Complexity: O(n) for the two dequ",2026-11-28,2026-11-28,,"class Solution {
+private:
+    void updateMaxDeque(deque<int>& dq, vector<int>& nums, int i) {
+        // Remove elements smaller than current element
+        while(!dq.empty() && nums[dq.back()] < nums[i])
+            dq.pop_back();
+
+        dq.push_back(i);
+    }
+
+    void updateMinDeque(deque<int>& dq, vector<int>& nums, int i) {
+        // Remove elements greater than current element
+        while(!dq.empty() && nums[dq.back()] > nums[i])
+            dq.pop_back();
+
+        dq.push_back(i);
+    }
+
+public:
+    int longestSubarray(vector<int>& nums, int limit) {
+        int n = nums.size();
+
+        deque<int> maxDq;
+        deque<int> minDq;
+
+        int i = 0;
+        int j = 0;
+        int maxLen = 0;
+
+        for(i; j < n; j++) {
+
+            // Update both deques
+            updateMaxDeque(maxDq, nums, j);
+            updateMinDeque(minDq, nums, j);
+
+            // Shrink window if limit is violated
+            while(nums[maxDq.front()] - nums[minDq.front()] > limit) {
+                if(maxDq.front() <= i) maxDq.pop_front();
+                if(minDq.front() <= i) minDq.pop_front();
+
+                i++;
+            }
+
+            maxLen = max(maxLen, j-i+1);
+        }
+
+        return maxLen;
     }
 };"
 50f146cc,Shortest Subarray with Sum at Least k,https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/,leetcode,hard,Stacks and Queues,solved,"Since the array can contain negative numbers, a normal sliding window won't work. We use prefix sums and a monotonic deque to find the shortest subarray whose sum is at least k. The deque stores indices in increasing order of their prefix sums. Whenever the difference between the current prefix sum and the front prefix sum is at least k, we update the minimum length and remove the front because that starting index has already given us a valid subarray. While inserting a new prefix sum, we remove elements from the back whose prefix sums are greater than or equal to the current one, since the current index is a better starting point for future subarrays.
@@ -2464,104 +2541,6 @@ public:
         return ans;
     }
 
-};"
-002f3da8,Largest Rectangle in Histogram,https://leetcode.com/problems/largest-rectangle-in-histogram/,leetcode,hard,Stacks and Queues,solved,"[STRIVER HARD] 
-
-Some concept in general:
-The Concept of Monotonic stack
-We maintain some order while pushing the elements in the stack and if an element violates that order we pop till the point where pushing that element does not break the order
-
-To get next smaller element -> inc. Stack - traverse from right to left
-To get next Greater element -> dec. Stack - traverse from right to left
-Similarly for previous smaller and greater just the traversing direction changes
-
-In this question the max area that a bock can occupy is its 
-height x (indexOfNextSmallerElement - indexOfPrevSmallerElement - 1)
-now to optimise the code we calculate the nse and pse on the demostrated in the code below, its highly encouraged to go through the video once if you cannot understand the code below",2026-10-04,2026-10-05,https://www.youtube.com/watch?v=Bzat9vgD0fs,"class Solution {
-public:
-    int largestRectangleArea(vector<int>& heights) {
-        int n = heights.size();
-        int idxPrevSmallEle, idxNextSmallEle, largestRect = 0;
-
-        //this stack will give us prev small element for every elemnt so we need to maintain it in an inc order
-        stack<int> st;
-        //and while popping from this stack we would have founded the next smaller element for st.top()
-
-        for(int i = 0; i<n; i++){
-            while(!st.empty() && heights[i] < heights[st.top()]){
-                int idxEle = st.top();
-                st.pop();
-                //if heights[i] < heights[st.top] => we found next smaller element for st.top() 
-                //and just behind it, in the  stack is its prev smaller element
-                idxPrevSmallEle = st.empty()? -1:st.top();
-                idxNextSmallEle = i;
-                largestRect = max(largestRect, heights[idxEle]*(idxNextSmallEle - idxPrevSmallEle - 1));
-            }
-            st.push(i);
-        }
-
-        // now the leftover elements in the stack do not have a next smaller element so idxNextSmallEle = n
-        while(!st.empty()){
-            int idxEle = st.top();
-            st.pop();
-            idxPrevSmallEle = st.empty()? -1:st.top();
-            idxNextSmallEle = n;
-            largestRect = max(largestRect, heights[idxEle]*(idxNextSmallEle - idxPrevSmallEle - 1));
-        }
-        return largestRect;
-    }
-};"
-a2aaa46d,Maximal Rectangle,https://leetcode.com/problems/maximal-rectangle/,leetcode,hard,Stacks and Queues,solved,[STRIVER HARD] same as Largest Rectangle ion Histogram code but here you need to form the heights array column wise then calculate the max area rectangle for it,2026-10-05,2026-10-06,https://www.youtube.com/watch?v=tOylVCugy9k,"class Solution {
-public:
-    int largestRectangleArea(vector<int>& heights) {
-        int n = heights.size();
-        int idxPrevSmallEle, idxNextSmallEle, largestRect = 0;
-
-        //this stack will give us prev small element for every elemnt so we need to maintain it in an inc order
-        stack<int> st;
-        //and while popping from this stack we would have founded the next smaller element for st.top()
-
-        for(int i = 0; i<n; i++){
-            while(!st.empty() && heights[i] < heights[st.top()]){
-                int idxEle = st.top();
-                st.pop();
-                //if heights[i] < heights[st.top] => we found next smaller element for st.top() 
-                //and just behind it, in the  stack is its prev smaller element
-                idxPrevSmallEle = st.empty()? -1:st.top();
-                idxNextSmallEle = i;
-                largestRect = max(largestRect, heights[idxEle]*(idxNextSmallEle - idxPrevSmallEle - 1));
-            }
-            st.push(i);
-        }
-
-        // now the leftover elements in the stack do not have a next smaller element so idxNextSmallEle = n
-        while(!st.empty()){
-            int idxEle = st.top();
-            st.pop();
-            idxPrevSmallEle = st.empty()? -1:st.top();
-            idxNextSmallEle = n;
-            largestRect = max(largestRect, heights[idxEle]*(idxNextSmallEle - idxPrevSmallEle - 1));
-        }
-        return largestRect;
-    }
-
-
-    int maximalRectangle(vector<vector<char>>& matrix) {
-        int m = matrix.size();
-        int n = matrix[0].size();
-        vector<int> heights(n, 0);
-        
-        int maxRectArea = 0;
-        //populating the heights array row wise
-        for(int i = 0; i<m; i++){
-            for(int j = 0; j<n; j++){
-                if(matrix[i][j] == '1') heights[j]++;
-                else heights[j] = 0;
-            }
-            maxRectArea = max(maxRectArea, largestRectangleArea(heights));
-        }
-        return maxRectArea;
-    }
 };"
 13757340,Kth largest Element in an array,https://leetcode.com/problems/kth-largest-element-in-an-array/,leetcode,medium,Heaps,solved,[STRIVER HARD] video ref is related and code is self explanatory,2026-10-06,2026-10-07,https://www.youtube.com/watch?v=3DdP6Ef8YZM,"class Solution {
 public:
@@ -5671,84 +5650,50 @@ public:
         return ans;
     }
 };"
-c67d9b71,Implement LRU Cache,https://leetcode.com/problems/lru-cache/description/,leetcode,hard,Stacks and Queues,solved,"[STRIVER HARD] This is just a Implementation heavy problem
-we need to use a doubly linked list(DLL) to maintain the LRU property and a map of(key, node) to fetch from DLL in O(1). the most recently used element will be right after head for this implement a InsertAfterHead function and to delete the element if capacity reaches above k we need a Delete funtion, rest is pretty clear form the code",2026-10-05,2026-10-06,https://www.youtube.com/watch?v=z9bJUPxzFOw,"// no use of freq in LRU, it'll be used in LFU
-struct Node { 
-    int key, val, freq; 
-    Node* prev;
-    Node* next; 
+002f3da8,Largest Rectangle in Histogram,https://leetcode.com/problems/largest-rectangle-in-histogram/,leetcode,hard,Stacks and Queues,solved,"[STRIVER HARD] 
 
-    Node(int k, int v, int f) : key(k), val(v), freq(f), prev(nullptr), next(nullptr) {} // constructore using initializer list
-    Node(int k, int v) : Node(k,v,0) {} 
-};
+Some concept in general:
+The Concept of Monotonic stack
+We maintain some order while pushing the elements in the stack and if an element violates that order we pop till the point where pushing that element does not break the order
 
-class LRUCache {
+To get next smaller element -> inc. Stack - traverse from right to left
+To get next Greater element -> dec. Stack - traverse from right to left
+Similarly for previous smaller and greater just the traversing direction changes
+
+In this question the max area that a bock can occupy is its 
+height x (indexOfNextSmallerElement - indexOfPrevSmallerElement - 1)
+now to optimise the code we calculate the nse and pse on the demostrated in the code below, its highly encouraged to go through the video once if you cannot understand the code below",2026-10-04,2026-10-05,https://www.youtube.com/watch?v=Bzat9vgD0fs,"class Solution {
 public:
-    unordered_map<int, Node*> mp; // map for O(1) lookup and deletion of values {key, node}
-    Node *head, *tail; // defining head and tail of a doubly linked list
-    int k;
+    int largestRectangleArea(vector<int>& heights) {
+        int n = heights.size();
+        int idxPrevSmallEle, idxNextSmallEle, largestRect = 0;
 
-    void Delete(Node* node){
-        //remove from the map
-        mp.erase(node->key);
+        //this stack will give us prev small element for every elemnt so we need to maintain it in an inc order
+        stack<int> st;
+        //and while popping from this stack we would have founded the next smaller element for st.top()
 
-        //remove from the DLL
-        Node* prevNode = node->prev;
-        Node* nextNode = node->next;
-        prevNode->next = nextNode;
-        nextNode->prev = prevNode;
-
-        //clean the node too
-        node->prev = node->next = nullptr;
-        return;
-    }
-
-    void InsertAfterHead(Node* node){
-        //added for LFU
-        mp[node->key] = node;
-
-        //remove from the DLL if it is in DLL
-        if (node->prev && node->next){
-            Node* prevNode = node->prev;
-            Node* nextNode = node->next;
-            prevNode->next = nextNode;
-            nextNode->prev = prevNode;
+        for(int i = 0; i<n; i++){
+            while(!st.empty() && heights[i] < heights[st.top()]){
+                int idxEle = st.top();
+                st.pop();
+                //if heights[i] < heights[st.top] => we found next smaller element for st.top() 
+                //and just behind it, in the  stack is its prev smaller element
+                idxPrevSmallEle = st.empty()? -1:st.top();
+                idxNextSmallEle = i;
+                largestRect = max(largestRect, heights[idxEle]*(idxNextSmallEle - idxPrevSmallEle - 1));
+            }
+            st.push(i);
         }
 
-        //insert after head, juggling with the pointers
-        node->next = head->next;
-        head->next->prev = node;
-        head->next = node;
-        node->prev = head;
-
-        return;
-    }
-public:
-    LRUCache(int capacity) {
-        k = capacity;
-        head = new Node(-1, -1);
-        tail = new Node(-1, -1);
-        head->next = tail;
-        tail->prev = head;
-    }
-    int get(int key) {
-        if(mp.find(key) == mp.end()) return -1; //not a valid value
-
-        // if its call so we have to push this node just after head as this is the most recently used one
-        InsertAfterHead(mp[key]);
-        return mp[key]->val;
-}
-    void put(int key, int value) {
-        if(mp.find(key) == mp.end()) {
-            if(mp.size() == k) Delete(tail->prev);
-
-            Node* node = new Node(key, value);
-            InsertAfterHead(node);
+        // now the leftover elements in the stack do not have a next smaller element so idxNextSmallEle = n
+        while(!st.empty()){
+            int idxEle = st.top();
+            st.pop();
+            idxPrevSmallEle = st.empty()? -1:st.top();
+            idxNextSmallEle = n;
+            largestRect = max(largestRect, heights[idxEle]*(idxNextSmallEle - idxPrevSmallEle - 1));
         }
-        else {
-            mp[key]->val = value;
-            InsertAfterHead(mp[key]);
-        }
+        return largestRect;
     }
 };"
 808eccbb,Clone a LinkedList with Next and Random Pointers,https://leetcode.com/problems/copy-list-with-random-pointer/description/,leetcode,medium,Linked List,solved,"[STRIVER HARD] the O(n) S.C. approach is simple by maintaining a hash map to store the old and corresponding new node, but the optimal approach is in O(1) Space, it goes in 3 passed:
@@ -6999,136 +6944,58 @@ public:
         return (maxIsland)? maxIsland:n*n;
     }
 };"
-6ce42126,Implement LFU Cache,https://leetcode.com/problems/lfu-cache/description/,leetcode,gaand_faad,Stacks and Queues,solved,"[STRIVER HARD] main points are : 
-now we have to maintain a LRU for every frequency and maintain it and Node now stores frequency too
-so we define a increaseFrequency function that removes the node from the curr LRU, ince the freq, and puts it in the LRU of the higher freq - WHILE INSERTTING AFTER THE HEAD IN THE HIGHER FREQ LRU< DONT FORGET TO ALSO INSERT IT IN THE MAP OF THE HIGHER FREQ LRU, this handled by the insertAfterHead function here, rest is pretty self e xplanotory if you read the code",2026-10-05,2026-10-06,https://www.youtube.com/watch?v=0PSB9y8ehbk&list=PLgUwDviBIf0p4ozDR_kJJkONnb1wdx2Ma&index=80,"//LFU is implemented by having a list {freq,LRU} i.e. LRUs for every frequency
-struct Node { 
-    int key, val, freq; 
-    Node* prev;
-    Node* next; 
-
-    Node(int k, int v, int f) : key(k), val(v), freq(f), prev(nullptr), next(nullptr) {} // constructore using initializer list
-    Node(int k, int v) : Node(k,v,0) {} 
-};
-
-class LRUCache {
+a2aaa46d,Maximal Rectangle,https://leetcode.com/problems/maximal-rectangle/,leetcode,hard,Stacks and Queues,solved,[STRIVER HARD] same as Largest Rectangle ion Histogram code but here you need to form the heights array column wise then calculate the max area rectangle for it,2026-10-05,2026-10-06,https://www.youtube.com/watch?v=tOylVCugy9k,"class Solution {
 public:
-    unordered_map<int, Node*> mp; // map for O(1) lookup and deletion of values {key, node}
-    Node *head, *tail; // defining head and tail of a doubly linked list
-    int k;
+    int largestRectangleArea(vector<int>& heights) {
+        int n = heights.size();
+        int idxPrevSmallEle, idxNextSmallEle, largestRect = 0;
 
-    void Delete(Node* node){
-        //remove from the map
-        mp.erase(node->key);
+        //this stack will give us prev small element for every elemnt so we need to maintain it in an inc order
+        stack<int> st;
+        //and while popping from this stack we would have founded the next smaller element for st.top()
 
-        //remove from the DLL
-        Node* prevNode = node->prev;
-        Node* nextNode = node->next;
-        prevNode->next = nextNode;
-        nextNode->prev = prevNode;
-
-        //clean the node too
-        node->prev = node->next = nullptr;
-        return;
-    }
-
-    void InsertAfterHead(Node* node){
-        //added for LFU
-        mp[node->key] = node;
-
-        //remove from the DLL if it is in DLL
-        if (node->prev && node->next){
-            Node* prevNode = node->prev;
-            Node* nextNode = node->next;
-            prevNode->next = nextNode;
-            nextNode->prev = prevNode;
-        }
-
-        //insert after head, juggling with the pointers
-        node->next = head->next;
-        head->next->prev = node;
-        head->next = node;
-        node->prev = head;
-
-        return;
-    }
-    LRUCache(int capacity) {
-        k = capacity;
-        head = new Node(-1, -1);
-        tail = new Node(-1, -1);
-        head->next = tail;
-        tail->prev = head;
-    }
-
-};
-
-class LFUCache {
-private: 
-    unordered_map<int, LRUCache*> freqList; //stores {freq, LRU}
-    unordered_map<int, Node*> keyList; //stores {key, node} total nodes in the LFU to maintain the capacity
-    int minFreq;
-    int k;
-
-    void IncreaseFrequency(Node* node){
-        //remove from old LRU
-        freqList[node->freq]->Delete(node);
-        //inc the node->freq and minFreq if needed;
-        if(freqList[node->freq]->mp.empty() && node->freq == minFreq) minFreq++;
-        node->freq++;
-        // insert the node into new higher freq
-        if(freqList.find(node->freq) == freqList.end()) freqList[node->freq] = new LRUCache(k);
-        freqList[node->freq]->InsertAfterHead(node);
-    }
-public:
-    LFUCache(int capacity) {
-        k = capacity;
-        minFreq = 0;
-    }
-    
-    int get(int key) {
-        if(keyList.find(key) == keyList.end()) return -1;
-
-        //this node has been accessed so it needs to get a higher frequency
-        IncreaseFrequency(keyList[key]);
-        return keyList[key]->val;
-    }
-    
-    void put(int key, int value) {
-        Node* node;
-        // if the key is new, we will make a node out of it and insert it in the freqList[1]
-        if(keyList.find(key) == keyList.end()){
-            // if we are out of size then delete the LFU's LRU
-            if(keyList.size() == k) {
-                keyList.erase(freqList[minFreq]->tail->prev->key);
-                freqList[minFreq]->Delete(freqList[minFreq]->tail->prev);
+        for(int i = 0; i<n; i++){
+            while(!st.empty() && heights[i] < heights[st.top()]){
+                int idxEle = st.top();
+                st.pop();
+                //if heights[i] < heights[st.top] => we found next smaller element for st.top() 
+                //and just behind it, in the  stack is its prev smaller element
+                idxPrevSmallEle = st.empty()? -1:st.top();
+                idxNextSmallEle = i;
+                largestRect = max(largestRect, heights[idxEle]*(idxNextSmallEle - idxPrevSmallEle - 1));
             }
+            st.push(i);
+        }
 
-            //make a new node
-            node = new Node(key, value, 1);
-            minFreq = 1;
-            //add it to the keylist
-            keyList[key] = node;
-            //add it to the frerqList
-            if(freqList.find(node->freq) == freqList.end()) freqList[node->freq] = new LRUCache(k);
-            freqList[node->freq]->InsertAfterHead(node);
+        // now the leftover elements in the stack do not have a next smaller element so idxNextSmallEle = n
+        while(!st.empty()){
+            int idxEle = st.top();
+            st.pop();
+            idxPrevSmallEle = st.empty()? -1:st.top();
+            idxNextSmallEle = n;
+            largestRect = max(largestRect, heights[idxEle]*(idxNextSmallEle - idxPrevSmallEle - 1));
         }
-        //if the node is already present in the keylist
-        else {
-            // update its value
-            keyList[key]->val = value;
-            //this node has been accessed so it needs to get a higher frequency
-            IncreaseFrequency(keyList[key]);
-        }
-        return;
+        return largestRect;
     }
-};
 
-/**
- * Your LFUCache object will be instantiated and called as such:
- * LFUCache* obj = new LFUCache(capacity);
- * int param_1 = obj->get(key);
- * obj->put(key,value);
- */"
+
+    int maximalRectangle(vector<vector<char>>& matrix) {
+        int m = matrix.size();
+        int n = matrix[0].size();
+        vector<int> heights(n, 0);
+        
+        int maxRectArea = 0;
+        //populating the heights array row wise
+        for(int i = 0; i<m; i++){
+            for(int j = 0; j<n; j++){
+                if(matrix[i][j] == '1') heights[j]++;
+                else heights[j] = 0;
+            }
+            maxRectArea = max(maxRectArea, largestRectangleArea(heights));
+        }
+        return maxRectArea;
+    }
+};"
 620083ba,Minimum Moves,https://www.fastprep.io/problems/harness-minimum-moves?utm_source=chatgpt.com,fastprep.io,medium,Graph,solved,"[Harness OA]
 the overall approach is simple bfs, since each jump costs 1 move, bfs will give us the minimum number of moves required to reach the destination.
 
@@ -8145,3 +8012,213 @@ public:
     }
 };
 "
+c67d9b71,Implement LRU Cache,https://leetcode.com/problems/lru-cache/description/,leetcode,hard,Stacks and Queues,solved,"[STRIVER HARD] This is just a Implementation heavy problem
+we need to use a doubly linked list(DLL) to maintain the LRU property and a map of(key, node) to fetch from DLL in O(1). the most recently used element will be right after head for this implement a InsertAfterHead function and to delete the element if capacity reaches above k we need a Delete funtion, rest is pretty clear form the code",2026-10-05,2026-10-06,https://www.youtube.com/watch?v=z9bJUPxzFOw,"// no use of freq in LRU, it'll be used in LFU
+struct Node { 
+    int key, val, freq; 
+    Node* prev;
+    Node* next; 
+
+    Node(int k, int v, int f) : key(k), val(v), freq(f), prev(nullptr), next(nullptr) {} // constructore using initializer list
+    Node(int k, int v) : Node(k,v,0) {} 
+};
+
+class LRUCache {
+public:
+    unordered_map<int, Node*> mp; // map for O(1) lookup and deletion of values {key, node}
+    Node *head, *tail; // defining head and tail of a doubly linked list
+    int k;
+
+    void Delete(Node* node){
+        //remove from the map
+        mp.erase(node->key);
+
+        //remove from the DLL
+        Node* prevNode = node->prev;
+        Node* nextNode = node->next;
+        prevNode->next = nextNode;
+        nextNode->prev = prevNode;
+
+        //clean the node too
+        node->prev = node->next = nullptr;
+        return;
+    }
+
+    void InsertAfterHead(Node* node){
+        //added for LFU
+        mp[node->key] = node;
+
+        //remove from the DLL if it is in DLL
+        if (node->prev && node->next){
+            Node* prevNode = node->prev;
+            Node* nextNode = node->next;
+            prevNode->next = nextNode;
+            nextNode->prev = prevNode;
+        }
+
+        //insert after head, juggling with the pointers
+        node->next = head->next;
+        head->next->prev = node;
+        head->next = node;
+        node->prev = head;
+
+        return;
+    }
+public:
+    LRUCache(int capacity) {
+        k = capacity;
+        head = new Node(-1, -1);
+        tail = new Node(-1, -1);
+        head->next = tail;
+        tail->prev = head;
+    }
+    int get(int key) {
+        if(mp.find(key) == mp.end()) return -1; //not a valid value
+
+        // if its call so we have to push this node just after head as this is the most recently used one
+        InsertAfterHead(mp[key]);
+        return mp[key]->val;
+}
+    void put(int key, int value) {
+        if(mp.find(key) == mp.end()) {
+            if(mp.size() == k) Delete(tail->prev);
+
+            Node* node = new Node(key, value);
+            InsertAfterHead(node);
+        }
+        else {
+            mp[key]->val = value;
+            InsertAfterHead(mp[key]);
+        }
+    }
+};"
+6ce42126,Implement LFU Cache,https://leetcode.com/problems/lfu-cache/description/,leetcode,gaand_faad,Stacks and Queues,solved,"[STRIVER HARD] main points are : 
+now we have to maintain a LRU for every frequency and maintain it and Node now stores frequency too
+so we define a increaseFrequency function that removes the node from the curr LRU, ince the freq, and puts it in the LRU of the higher freq - WHILE INSERTTING AFTER THE HEAD IN THE HIGHER FREQ LRU< DONT FORGET TO ALSO INSERT IT IN THE MAP OF THE HIGHER FREQ LRU, this handled by the insertAfterHead function here, rest is pretty self e xplanotory if you read the code",2026-10-05,2026-10-06,https://www.youtube.com/watch?v=0PSB9y8ehbk&list=PLgUwDviBIf0p4ozDR_kJJkONnb1wdx2Ma&index=80,"//LFU is implemented by having a list {freq,LRU} i.e. LRUs for every frequency
+struct Node { 
+    int key, val, freq; 
+    Node* prev;
+    Node* next; 
+
+    Node(int k, int v, int f) : key(k), val(v), freq(f), prev(nullptr), next(nullptr) {} // constructore using initializer list
+    Node(int k, int v) : Node(k,v,0) {} 
+};
+
+class LRUCache {
+public:
+    unordered_map<int, Node*> mp; // map for O(1) lookup and deletion of values {key, node}
+    Node *head, *tail; // defining head and tail of a doubly linked list
+    int k;
+
+    void Delete(Node* node){
+        //remove from the map
+        mp.erase(node->key);
+
+        //remove from the DLL
+        Node* prevNode = node->prev;
+        Node* nextNode = node->next;
+        prevNode->next = nextNode;
+        nextNode->prev = prevNode;
+
+        //clean the node too
+        node->prev = node->next = nullptr;
+        return;
+    }
+
+    void InsertAfterHead(Node* node){
+        //added for LFU
+        mp[node->key] = node;
+
+        //remove from the DLL if it is in DLL
+        if (node->prev && node->next){
+            Node* prevNode = node->prev;
+            Node* nextNode = node->next;
+            prevNode->next = nextNode;
+            nextNode->prev = prevNode;
+        }
+
+        //insert after head, juggling with the pointers
+        node->next = head->next;
+        head->next->prev = node;
+        head->next = node;
+        node->prev = head;
+
+        return;
+    }
+    LRUCache(int capacity) {
+        k = capacity;
+        head = new Node(-1, -1);
+        tail = new Node(-1, -1);
+        head->next = tail;
+        tail->prev = head;
+    }
+
+};
+
+class LFUCache {
+private: 
+    unordered_map<int, LRUCache*> freqList; //stores {freq, LRU}
+    unordered_map<int, Node*> keyList; //stores {key, node} total nodes in the LFU to maintain the capacity
+    int minFreq;
+    int k;
+
+    void IncreaseFrequency(Node* node){
+        //remove from old LRU
+        freqList[node->freq]->Delete(node);
+        //inc the node->freq and minFreq if needed;
+        if(freqList[node->freq]->mp.empty() && node->freq == minFreq) minFreq++;
+        node->freq++;
+        // insert the node into new higher freq
+        if(freqList.find(node->freq) == freqList.end()) freqList[node->freq] = new LRUCache(k);
+        freqList[node->freq]->InsertAfterHead(node);
+    }
+public:
+    LFUCache(int capacity) {
+        k = capacity;
+        minFreq = 0;
+    }
+    
+    int get(int key) {
+        if(keyList.find(key) == keyList.end()) return -1;
+
+        //this node has been accessed so it needs to get a higher frequency
+        IncreaseFrequency(keyList[key]);
+        return keyList[key]->val;
+    }
+    
+    void put(int key, int value) {
+        Node* node;
+        // if the key is new, we will make a node out of it and insert it in the freqList[1]
+        if(keyList.find(key) == keyList.end()){
+            // if we are out of size then delete the LFU's LRU
+            if(keyList.size() == k) {
+                keyList.erase(freqList[minFreq]->tail->prev->key);
+                freqList[minFreq]->Delete(freqList[minFreq]->tail->prev);
+            }
+
+            //make a new node
+            node = new Node(key, value, 1);
+            minFreq = 1;
+            //add it to the keylist
+            keyList[key] = node;
+            //add it to the frerqList
+            if(freqList.find(node->freq) == freqList.end()) freqList[node->freq] = new LRUCache(k);
+            freqList[node->freq]->InsertAfterHead(node);
+        }
+        //if the node is already present in the keylist
+        else {
+            // update its value
+            keyList[key]->val = value;
+            //this node has been accessed so it needs to get a higher frequency
+            IncreaseFrequency(keyList[key]);
+        }
+        return;
+    }
+};
+
+/**
+ * Your LFUCache object will be instantiated and called as such:
+ * LFUCache* obj = new LFUCache(capacity);
+ * int param_1 = obj->get(key);
+ * obj->put(key,value);
+ */"
